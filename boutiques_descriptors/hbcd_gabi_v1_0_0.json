@@ -1,0 +1,115 @@
+{
+    "name": "HBCD_GABI_Pipeline",
+    "schema-version": "0.5",
+    "tool-version": "1.0.0",
+    "author": "Columbia University, Department of Psychiatry",
+    "url": "https://github.com/DCAN-Labs/HBCD_GABI_pipeline",
+    "command-line": "hbcd_gabi_pipeline [SubjectDirectory] [GABIOutputDirectoryName] [AnalysisLevel] [ParticipantLabel] [SessionLabel]",
+    "description": "The HBCD GABI wearable physiology pipeline processes PLX physiology data from BIDS participant/session beh directories and aligns observations to the session's fixed 72-hour protocol window. It produces hourly cardiac, oxygen saturation, and respiratory summaries, overall quality metrics, gap summaries, and signal-quality and data-availability plots.",
+    "inputs": [
+      {
+          "description": "The study-wide BIDS directory. In CBRAIN this is also referred to (and used) as the subject directory since a new BIDS directory will be made for the selected subject prior to processing.",
+          "id": "SubjectDirectory",
+          "name": "Subject Directory",
+          "optional": false,
+          "type": "File",
+          "value-key": "[SubjectDirectory]"
+      },
+      {
+          "description": "Name/path of the output directory where hourly summaries, quality metrics, gap summaries, QC plots, and group-level CSVs will be saved.",
+          "id": "GABIOutputDirectoryName",
+          "name": "GABI Output Directory Name",
+          "optional": false,
+          "type": "String",
+          "value-key": "[GABIOutputDirectoryName]"
+      },
+      {
+          "description": "Level of analysis to run. Participant processes each subject/session; group concatenates participant-level hourly and summary CSVs.",
+          "id": "AnalysisLevel",
+          "name": "Analysis Level",
+          "optional": true,
+          "type": "String",
+          "default-value": "participant",
+          "value-choices": ["participant", "group"],
+          "value-key": "[AnalysisLevel]"
+      },
+      {
+          "command-line-flag": "--participant-label",
+          "description": "Space-delimited list of participant labels to process (with or without the sub- prefix). If omitted, all subjects found in SubjectDirectory are processed.",
+          "id": "ParticipantLabel",
+          "name": "Participant Label",
+          "optional": true,
+          "type": "String",
+          "value-key": "[ParticipantLabel]"
+      },
+      {
+          "command-line-flag": "--session-label",
+          "description": "Space-delimited list of session labels to process (with or without the ses- prefix). If omitted, all sessions found in SubjectDirectory are processed.",
+          "id": "SessionLabel",
+          "name": "Session Label",
+          "optional": true,
+          "type": "String",
+          "value-key": "[SessionLabel]"
+      }
+      ],
+    "output-files" : [{
+          "id" : "OutputDirectory",
+          "name" : "Output Directory",
+          "description" : "Directory containing per-subject/session wearable physiology summaries and QC plots, plus optional group-level summary CSVs.",
+          "path-template" : "[GABIOutputDirectoryName]/[SubjectDirectory]",
+          "optional" : false
+      }],
+    "suggested-resources": {
+        "cpu-cores": 1,
+        "ram": 5,
+        "walltime-estimate": 300
+    },
+    "tags": {
+        "application-type": [
+            "bids"
+        ],
+        "domain": [
+            "neuroinformatics",
+            "GABI",
+            "developmental"
+        ]
+    },
+    "container-image": {
+        "type": "singularity",
+        "index": "docker://",
+        "image": "dcanumn/hbcd_gabi_pipeline:1.0.0"
+    },
+    "custom": {
+        "cbrain:readonly-input-files": true,
+        "cbrain:author": "Tanya Pandhi <pandh015@umn.edu>",
+        "cbrain:no-run-id-for-outputs": [ "OutputDirectory"],
+        "cbrain:integrator_modules": {
+            "BoutiquesFileTypeVerifier": {
+                "SubjectDirectory": [ "BidsSubject" ]
+            },
+            "BoutiquesFileNameMatcher": {
+                "SubjectDirectory": "^sub-[a-zA-Z0-9_]+$"
+            },
+            "BoutiquesTaskLogsCopier": {
+                "stdout":     "[GABIOutputDirectoryName]/[SubjectDirectory]/ses-[SessionLabel]/.cbrain/stdout.log",
+                "stderr":     "[GABIOutputDirectoryName]/[SubjectDirectory]/ses-[SessionLabel]/.cbrain/stderr.log",
+                "runtime":    "[GABIOutputDirectoryName]/[SubjectDirectory]/ses-[SessionLabel]/.cbrain/runtime_info.properties",
+                "descriptor": "[GABIOutputDirectoryName]/[SubjectDirectory]/ses-[SessionLabel]/.cbrain/boutiques_descriptor.json",
+                "invoke":     "[GABIOutputDirectoryName]/[SubjectDirectory]/ses-[SessionLabel]/.cbrain/boutiques_invoke.json",
+                "jobscript":  "[GABIOutputDirectoryName]/[SubjectDirectory]/ses-[SessionLabel]/.cbrain/job_script.sh",
+                "cbrain_params": "[GABIOutputDirectoryName]/[SubjectDirectory]/ses-[SessionLabel]/.cbrain/cbrain_params.json"
+            },
+            "BoutiquesPostProcessingCleaner": [
+                "[GABIOutputDirectoryName]", "[SubjectDirectory]"
+              ],
+            "BoutiquesOutputFileTypeSetter": {
+                "OutputDirectory": "HbcdGabiOutput"
+            },
+            "BoutiquesForcedOutputBrowsePath" : {
+              "OutputDirectory": "hbcd_gabi"
+            },
+            "BoutiquesBidsSingleSubjectMaker": "SubjectDirectory",
+            "BoutiquesOutputCacheCleaner": ["OutputDirectory"]
+        }
+    }
+}
